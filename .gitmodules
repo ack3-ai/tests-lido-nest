@@ -1,0 +1,6 @@
+[submodule "core"]
+	path = core
+	url = https://github.com/lidofinance/core.git
+[submodule "stonks"]
+	path = stonks
+	url = https://github.com/lidofinance/stonks.git
