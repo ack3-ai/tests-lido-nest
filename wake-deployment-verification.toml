@@ -1,0 +1,86 @@
+[compiler.solc]
+evm_version = "cancun"
+via_IR = true
+
+include_paths = []
+
+exclude_paths = [
+    "stonks/node_modules",
+    "core/node_modules",
+    "core/foundry/lib",
+    "core/foundry/out",
+    "stonks/test",
+    "core/test",
+]
+
+remappings = [
+    "stonks:@openzeppelin/=stonks/node_modules/@openzeppelin/",
+    "core:contracts/=core/contracts/",
+    "core:@aragon/=core/node_modules/@aragon/",
+    "core:@openzeppelin/=core/node_modules/@openzeppelin/",
+    "core:ens/=core/node_modules/@aragon/os/contracts/lib/ens/",
+    "core:forge-std/=core/foundry/lib/forge-std/src/",
+    "core:hardhat/=core/node_modules/hardhat/",
+    "core:math/=core/node_modules/@aragon/os/contracts/lib/math/",
+    "core:misc/=core/node_modules/@aragon/os/contracts/lib/misc/",
+    "core:openzeppelin-solidity/=core/node_modules/openzeppelin-solidity/",
+    "core:token/=core/node_modules/@aragon/os/contracts/lib/token/",
+]
+
+[compiler.solc.optimizer]
+enabled = true
+runs = 200
+
+[detectors]
+exclude = ["assembly-overflow"]
+
+[subproject."stonks"]
+paths = ["stonks"]
+evm_version = "paris"
+via_IR = false
+[subproject."stonks".optimizer]
+enabled = true
+runs = 200
+
+[subproject."core-0.4.24"]
+paths = ["core/contracts/0.4.24"]
+evm_version = "constantinople"
+via_IR = false
+[subproject."core-0.4.24".optimizer]
+enabled = true
+runs = 200
+
+[subproject."core-0.6.11"]
+paths = ["core/contracts/0.6.11"]
+evm_version = "istanbul"
+via_IR = false
+[subproject."core-0.6.11".optimizer]
+enabled = true
+runs = 200
+
+[subproject."core-0.6.12"]
+paths = ["core/contracts/0.6.12"]
+evm_version = "istanbul"
+via_IR = false
+[subproject."core-0.6.12".optimizer]
+enabled = true
+runs = 200
+
+[subproject."core-0.8.9"]
+paths = [
+    "core/contracts/0.8.9",
+    "core/contracts/tooling/sepolia/SepoliaDepositAdapter.sol",
+]
+evm_version = "istanbul"
+via_IR = false
+[subproject."core-0.8.9".optimizer]
+enabled = true
+runs = 200
+
+[subproject."migrated"]
+paths = ["tests/migrated_contracts"]
+evm_version = "istanbul"
+via_IR = false
+[subproject."migrated".optimizer]
+enabled = true
+runs = 200

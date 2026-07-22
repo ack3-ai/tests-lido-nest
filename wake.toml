@@ -1,0 +1,135 @@
+# Wake config for the audit workspace.
+# Two independent Solidity projects live side by side as git submodules:
+#   - stonks/  Hardhat + npm,   Solidity 0.8.23            (NEST automated buyback system)
+#   - core/    Hardhat+Foundry+Yarn, multi-version 0.4.24 / 0.6.11 / 0.6.12 / 0.8.9 / 0.8.25
+# Wake only supports a single root config, so both are covered here via context-scoped
+# remappings and per-directory subprojects.
+
+[compiler.solc]
+# Default profile = the modern core/ profile (Solidity 0.8.25, matches core/foundry.toml
+# `solc0825`/`v3`: via-IR + cancun). Legacy versions are overridden in subprojects below.
+evm_version = "cancun"
+via_IR = true
+
+# Each subproject ships its own node_modules, so a root-level `node_modules` include path
+# would be both wrong (no root node_modules) and ambiguous. Resolve every non-relative
+# import through context-scoped remappings instead.
+include_paths = []
+
+# Dependency / artifact dirs: compiled only when imported by in-scope sources.
+exclude_paths = [
+    "stonks/node_modules",
+    "core/node_modules",
+    "core/foundry/lib",
+    "core/foundry/out",
+    # Test suites are out of audit scope and span the full version matrix; skip them.
+    "stonks/test",
+    "core/test",
+]
+
+# `context:prefix=target`. Contexts pin each remapping to its own subproject so the two
+# projects' clashing prefixes (e.g. @openzeppelin/) never collide.
+remappings = [
+    # stonks/ — Hardhat resolves bare specifiers from node_modules (OpenZeppelin 4.9.3).
+    "stonks:@openzeppelin/=stonks/node_modules/@openzeppelin/",
+    # tests/ harness stubs (e.g. MockERC20) resolve @openzeppelin from the stonks node_modules too.
+    "tests:@openzeppelin/=stonks/node_modules/@openzeppelin/",
+    # core/ — mirrors core/remappings.txt, rebased onto the repo-root-relative paths.
+    # core sources import each other via project-root-relative "contracts/..." paths
+    # (Foundry/Hardhat resolve these from the core/ base dir).
+    "core:contracts/=core/contracts/",
+    "core:@aragon/=core/node_modules/@aragon/",
+    "core:@openzeppelin/=core/node_modules/@openzeppelin/",
+    "core:ens/=core/node_modules/@aragon/os/contracts/lib/ens/",
+    "core:forge-std/=core/foundry/lib/forge-std/src/",
+    "core:hardhat/=core/node_modules/hardhat/",
+    "core:math/=core/node_modules/@aragon/os/contracts/lib/math/",
+    "core:misc/=core/node_modules/@aragon/os/contracts/lib/misc/",
+    "core:openzeppelin-solidity/=core/node_modules/openzeppelin-solidity/",
+    "core:token/=core/node_modules/@aragon/os/contracts/lib/token/",
+]
+
+[compiler.solc.optimizer]
+enabled = true
+runs = 200
+
+# assembly-overflow (wake-private) is an LLM-backed detector: it asks a model to
+# analyze assembly and parses a strict reply. The model sometimes returns prose
+# instead, so Wake raises Exception("Invalid answer ...") in the LSP. It fires on
+# library ABI/Merkle decoding (OZ), not in-scope code, so disable it.
+[detectors]
+exclude = ["assembly-overflow"]
+
+# ---------------------------------------------------------------------------
+# stonks/ — Solidity 0.8.23, optimizer runs=200, no via-IR (stonks/hardhat.config.ts).
+# 0.8.23 predates cancun, so target shanghai.
+# ---------------------------------------------------------------------------
+# NB: subprojects do NOT inherit the global optimizer `enabled` flag (only `runs`),
+# so each one re-declares [subproject.<name>.optimizer]; without it the legacy
+# contracts compile unoptimized and overflow the stack ("Stack too deep").
+[subproject."stonks"]
+paths = ["stonks"]
+evm_version = "shanghai"
+via_IR = false
+[subproject."stonks".optimizer]
+enabled = true
+runs = 200
+
+# ---------------------------------------------------------------------------
+# core/ legacy compilers — EVM targets + no-via-IR mirror core/foundry.toml
+# compilation_restrictions (constantinople for 0.4.24, istanbul for 0.6.x/0.8.9).
+# ---------------------------------------------------------------------------
+[subproject."core-0.4.24"]
+paths = ["core/contracts/0.4.24"]
+evm_version = "constantinople"
+via_IR = false
+[subproject."core-0.4.24".optimizer]
+enabled = true
+runs = 200
+
+[subproject."core-0.6.11"]
+paths = ["core/contracts/0.6.11"]
+evm_version = "istanbul"
+via_IR = false
+[subproject."core-0.6.11".optimizer]
+enabled = true
+runs = 200
+
+[subproject."core-0.6.12"]
+paths = ["core/contracts/0.6.12"]
+evm_version = "istanbul"
+via_IR = false
+[subproject."core-0.6.12".optimizer]
+enabled = true
+runs = 200
+
+[subproject."core-0.8.9"]
+paths = [
+    "core/contracts/0.8.9",
+    "core/contracts/tooling/sepolia/SepoliaDepositAdapter.sol",
+]
+evm_version = "istanbul"
+via_IR = false
+[subproject."core-0.8.9".optimizer]
+enabled = true
+runs = 200
+
+# Migrated test contracts: real Lido StETH ported from 0.4.24 -> ^0.6.2 so wake can generate
+# pytypes (it does not for 0.4.x ASTs). Mirrors the Ackee tests-lido-csm migration approach.
+[subproject."migrated"]
+paths = ["tests/migrated_contracts"]
+evm_version = "istanbul"
+via_IR = false
+[subproject."migrated".optimizer]
+enabled = true
+runs = 200
+
+# Test-harness stubs/interfaces living under tests/ (Solidity 0.8.23, like stonks/). 0.8.23
+# predates cancun, so target shanghai and disable via-IR to match the stonks profile.
+[subproject."tests-stubs"]
+paths = ["tests/PocInterfaces.sol", "tests/ConstructorRevertStubs.sol", "tests/TokenRateObserverStubs.sol", "tests/RawDeployer.sol", "tests/MockERC20.sol", "tests/ICurveTwocryptoExtra.sol", "tests/IERC20Metadata.sol"]
+evm_version = "shanghai"
+via_IR = false
+[subproject."tests-stubs".optimizer]
+enabled = true
+runs = 200
